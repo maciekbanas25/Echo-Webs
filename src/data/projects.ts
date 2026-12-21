@@ -29,12 +29,12 @@ export const projects: Project[] = [
   },
   {
     id: "gym",
-    title: "Gym — FitCore",
-    description: "High-energy design built to motivate and convert. Membership tiers, class schedules, and a CTA that makes people want to sign up on the spot.",
+    title: "Gym — Kelham Barbell, Sheffield",
+    description: "An independent strength gym, coded in bumper-plate colours. A barbell that loads as you scroll, a live weekly timetable with spaces left, real coaches, and a free-session booking that does the selling.",
     image: "/gym-cover.jpg",
     link: "/gym",
     category: "fitness",
-    features: ["Class Schedule", "Membership Tiers", "Trainer Profiles", "Contact Forms"],
+    features: ["Live Timetable", "Coach Profiles", "Membership Ledger", "Free Session Booking"],
   },
   {
     id: "photographer",
