@@ -20,12 +20,12 @@ export const projects: Project[] = [
   },
   {
     id: "barber",
-    title: "Barber Shop — Sharp Cuts",
-    description: "Bold, high-end aesthetic that commands attention. Service pricing, booking CTA, and a design that says 'best in the city' before a word is read.",
+    title: "Barber — Halliday's, Heaton",
+    description: "A three-chair family shop on Chillingham Road. Shop-sign type, a proper price board, barbers with the days they work, and a booking flow that fills a ticket as you pick.",
     image: "/barber-cover.jpg",
     link: "/barber",
     category: "beauty",
-    features: ["Service Pricing", "Team Showcase", "Booking Ready", "Gallery"],
+    features: ["Price Board", "Pick Your Barber", "Live Booking Ticket", "Open-Now Status"],
   },
   {
     id: "gym",
