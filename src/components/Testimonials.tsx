@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
-import { Star, Trash2 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import ReviewForm from "./ReviewForm";
-import Reveal from "@/components/Reveal";
 
 interface Review {
   id: string;
@@ -17,11 +15,12 @@ interface Review {
 }
 
 const Testimonials = () => {
+  const reduce = useReducedMotion();
   const { toast } = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [showAllReviews, setShowAllReviews] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const fetchReviews = async () => {
     try {
@@ -96,148 +95,193 @@ const Testimonials = () => {
     fetchReviews();
   }, []);
 
-  const averageRating = reviews.length > 0
-    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
-    : 0;
 
-  const displayedReviews = showAllReviews ? reviews : reviews.slice(0, 3);
-  const hasMoreReviews = reviews.length > 3;
+  const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
+  const [lead, ...rest] = reviews;
+  const visibleRest = showAll ? rest : rest.slice(0, 3);
+  const ease = [0.19, 1, 0.22, 1] as const;
+  const rise = (i = 0) => ({
+    initial: { opacity: 0, y: reduce ? 0 : 24 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, amount: 0.3 },
+    transition: { duration: 0.8, ease, delay: reduce ? 0 : i * 0.08 },
+  });
+  const when = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const who = (r: Review) => r.reviewer_name || "Verified client";
+  const mine = (r: Review) => localStorage.getItem("userReviewId") === r.id;
+
+  const RemoveMine = ({ r }: { r: Review }) =>
+    mine(r) ? (
+      <button
+        type="button"
+        onClick={() => handleDeleteReview(r.id)}
+        className="font-satoshi text-xs text-[#E8E4D9]/40 underline decoration-[#E8E4D9]/20 underline-offset-4 transition-colors hover:text-red-300"
+      >
+        Remove my review
+      </button>
+    ) : null;
 
   return (
-    <section className="py-24">
-      <div className="container mx-auto px-4">
-        <Reveal className="text-center mb-16">
-          <h2 className="mb-4 font-clash text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
-            Client Feedback
-          </h2>
-          <p className="mx-auto mb-4 max-w-2xl text-xl text-muted-foreground">
-            See what my clients have to say
+    <section id="reviews" className="relative scroll-mt-20 border-t border-[#E8E4D9]/[0.06] px-5 py-24 md:px-12 md:py-32">
+      <div className="mx-auto grid max-w-7xl gap-14 lg:grid-cols-[0.78fr_1.22fr] lg:gap-20">
+        {/* Left: the score, held in place while the quotes scroll past. */}
+        <motion.div {...rise()} className="self-start lg:sticky lg:top-28">
+          <p className="mb-5 font-satoshi text-xs font-medium uppercase tracking-[0.3em] text-[#00CFFF]">
+            Client reviews
           </p>
-          
+          <h2 className="font-clash text-[clamp(2.2rem,4.5vw,3.6rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-[#E8E4D9]">
+            {reviews.length || isLoading ? "Straight from the people who hired us." : "Had a site built by us? Tell people how it went."}
+          </h2>
+
           {reviews.length > 0 && (
-            <div className="flex items-center justify-center gap-3 mb-8">
-              <div className="flex gap-1">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star
-                    key={star}
-                    className={`w-6 h-6 ${
-                      star <= Math.round(averageRating)
-                        ? "fill-primary text-primary"
-                        : "text-muted-foreground"
-                    }`}
+            <div className="mt-10 flex items-end gap-5">
+              <span className="obs-grad-text font-clash text-[clamp(5rem,10vw,7.5rem)] font-semibold leading-[0.8] tracking-[-0.04em]">
+                {avg.toFixed(1)}
+              </span>
+              <div className="pb-1">
+                <div className="mb-2 flex gap-1" aria-label={`Average ${avg.toFixed(1)} out of 5`}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span key={n} className="relative h-1 w-7 overflow-hidden rounded-full bg-[#E8E4D9]/12">
+                      <motion.span
+                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#1A6FD4] to-[#00CFFF]"
+                        initial={{ width: reduce ? `${Math.min(1, Math.max(0, avg - n + 1)) * 100}%` : 0 }}
+                        whileInView={{ width: `${Math.min(1, Math.max(0, avg - n + 1)) * 100}%` }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.6, ease, delay: 0.3 + n * 0.08 }}
+                      />
+                    </span>
+                  ))}
+                </div>
+                <p className="font-satoshi text-sm text-[#E8E4D9]/55">
+                  out of 5, from {reviews.length} {reviews.length === 1 ? "client" : "clients"}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
+            <Link
+              to="/contact"
+              className="rounded-full bg-[#E8E4D9] px-6 py-3.5 font-satoshi text-sm font-semibold text-[#06080C] transition-transform hover:-translate-y-0.5"
+            >
+              Start your project
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowForm((v) => !v)}
+              aria-expanded={showForm}
+              className="group font-satoshi text-sm font-medium text-[#E8E4D9]/75 transition-colors hover:text-[#E8E4D9]"
+            >
+              <span className="bg-gradient-to-r from-[#1A6FD4] to-[#00CFFF] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-1 transition-[background-size] duration-300 group-hover:bg-[length:100%_1px]">
+                {showForm ? "Close the form" : "Worked with us? Leave a review"}
+              </span>
+            </button>
+          </div>
+        </motion.div>
+
+        {/* Right: the words themselves. */}
+        <div>
+          <AnimatePresence initial={false}>
+            {showForm && (
+              <motion.div
+                key="form"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.5, ease }}
+                className="overflow-hidden"
+              >
+                <div className="mb-16 border-b border-[#E8E4D9]/10 pb-14">
+                  <ReviewForm
+                    onReviewSubmitted={() => {
+                      setShowForm(false);
+                      fetchReviews();
+                    }}
                   />
-                ))}
-              </div>
-              <span className="text-2xl font-semibold text-foreground">
-                {averageRating.toFixed(1)}
-              </span>
-              <span className="text-muted-foreground">
-                ({reviews.length} {reviews.length === 1 ? "review" : "reviews"})
-              </span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {isLoading ? (
+            <div className="space-y-4" aria-label="Loading reviews">
+              {[92, 78, 85, 40].map((w) => (
+                <div key={w} className="h-6 animate-pulse rounded bg-[#E8E4D9]/[0.06]" style={{ width: `${w}%` }} />
+              ))}
             </div>
-          )}
-          <Button
-            onClick={() => setShowForm(!showForm)}
-            variant="outline"
-            size="lg"
-          >
-            {showForm ? "Cancel" : "Leave a Review"}
-          </Button>
-        </Reveal>
-
-        {showForm && (
-          <div className="max-w-2xl mx-auto mb-16 animate-fade-in-up">
-            <ReviewForm
-              onReviewSubmitted={() => {
-                setShowForm(false);
-                fetchReviews();
-              }}
-            />
-          </div>
-        )}
-
-        {isLoading ? (
-          <div className="text-center text-muted-foreground">Loading reviews...</div>
-        ) : reviews.length === 0 ? (
-          <Reveal className="mx-auto max-w-md text-center">
-            <div className="rounded-2xl border border-primary/20 bg-card/50 p-10 backdrop-blur-sm">
-              <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                <Star className="h-7 w-7 text-primary" />
-              </div>
-              <h3 className="mb-2 text-xl font-bold text-foreground">
-                Be the first to leave a review
-              </h3>
-              <p className="mb-6 text-muted-foreground">
-                Worked with EchoWebs? Share your experience and help other
-                businesses decide.
+          ) : !lead ? (showForm ? null : (
+            <motion.div {...rise(1)}>
+              <p className="font-clash text-[clamp(1.8rem,3.4vw,2.6rem)] font-medium leading-[1.15] text-[#E8E4D9]/85">
+                Nothing published here yet. If we&rsquo;ve built your site, yours can be the first.
               </p>
-              <Button onClick={() => setShowForm(true)} size="lg" className="shadow-glow">
-                Write a Review
-              </Button>
-            </div>
-          </Reveal>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-              {displayedReviews.map((review, index) => (
-              <Reveal key={review.id} animation="scale-in" delay={index * 0.1}>
-              <Card
-                className="h-full border-primary/20 bg-card/50 backdrop-blur-sm hover:shadow-glow transition-all duration-300 relative"
+              <button
+                type="button"
+                onClick={() => setShowForm(true)}
+                className="mt-8 rounded-full border border-[#E8E4D9]/20 px-6 py-3 font-satoshi text-sm font-medium text-[#E8E4D9] transition-colors hover:border-[#00CFFF]/60"
               >
-                <CardContent className="p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="flex gap-1">
-                      {[...Array(review.rating)].map((_, i) => (
-                        <Star key={i} className="w-5 h-5 fill-primary text-primary" />
-                      ))}
-                    </div>
-                    {localStorage.getItem('userReviewId') === review.id && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => handleDeleteReview(review.id)}
-                        title="Delete your review"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
+                Write the first review
+              </button>
+            </motion.div>
+          )) : (
+            <>
+              <motion.figure {...rise(1)} className="relative pt-14 lg:pt-0">
+                <span
+                  aria-hidden
+                  className="obs-grad-text pointer-events-none absolute -left-1 top-0 select-none lg:-left-6 lg:-top-14 font-clash text-[9rem] font-semibold leading-none opacity-80"
+                >
+                  &ldquo;
+                </span>
+                <blockquote className="relative font-clash text-[clamp(1.6rem,3vw,2.5rem)] font-medium leading-[1.2] tracking-[-0.01em] text-[#E8E4D9]">
+                  {lead.text || `${lead.rating} out of 5 — no comment left, the score says it.`}
+                </blockquote>
+                <figcaption className="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-satoshi text-sm">
+                  <span className="font-semibold text-[#E8E4D9]">{who(lead)}</span>
+                  {lead.company && <span className="text-[#E8E4D9]/55">{lead.company}</span>}
+                  <span className="text-[#E8E4D9]/35">· {when(lead.created_at)} · {lead.rating}/5</span>
+                  <RemoveMine r={lead} />
+                </figcaption>
+              </motion.figure>
 
-                  {review.text && (
-                    <p className="text-muted-foreground mb-6 leading-relaxed">
-                      "{review.text}"
-                    </p>
-                  )}
+              {visibleRest.length > 0 && (
+                <ol className="mt-16">
+                  {visibleRest.map((r, i) => (
+                    <motion.li key={r.id} {...rise(i)} className="relative py-9">
+                      <motion.span
+                        aria-hidden
+                        className="absolute inset-x-0 top-0 h-px origin-left bg-[#E8E4D9]/10"
+                        initial={{ scaleX: reduce ? 1 : 0 }}
+                        whileInView={{ scaleX: 1 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.9, ease }}
+                      />
+                      <div className="grid gap-5 md:grid-cols-[1fr_11rem] md:gap-10">
+                        <p className="font-satoshi text-lg leading-relaxed text-[#E8E4D9]/80">
+                          {r.text ? <>&ldquo;{r.text}&rdquo;</> : <span className="text-[#E8E4D9]/45">Left a {r.rating}/5 score, no comment.</span>}
+                        </p>
+                        <div className="font-satoshi text-sm md:text-right">
+                          <p className="font-semibold text-[#E8E4D9]">{who(r)}</p>
+                          {r.company && <p className="text-[#E8E4D9]/55">{r.company}</p>}
+                          <p className="mt-1 text-[#E8E4D9]/35">{when(r.created_at)} · {r.rating}/5</p>
+                          <div className="mt-2"><RemoveMine r={r} /></div>
+                        </div>
+                      </div>
+                    </motion.li>
+                  ))}
+                </ol>
+              )}
 
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      {review.reviewer_name || "Anonymous User"}
-                      {review.company && ` - ${review.company}`}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {new Date(review.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-              </Reveal>
-            ))}
-          </div>
-          
-          {hasMoreReviews && (
-            <div className="text-center mt-12">
-              <Button
-                onClick={() => setShowAllReviews(!showAllReviews)}
-                variant="outline"
-                size="lg"
-              >
-                {showAllReviews ? "Show Less" : "View All Reviews"}
-              </Button>
-            </div>
+              {rest.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAll((v) => !v)}
+                  className="mt-4 border-t border-[#E8E4D9]/10 pt-6 font-satoshi text-sm font-medium text-[#E8E4D9]/70 transition-colors hover:text-[#00CFFF]"
+                >
+                  {showAll ? "Show fewer" : `Read all ${reviews.length} reviews`}
+                </button>
+              )}
+            </>
           )}
-          </>
-        )}
+        </div>
       </div>
     </section>
   );

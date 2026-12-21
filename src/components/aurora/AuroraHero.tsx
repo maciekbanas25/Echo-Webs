@@ -26,7 +26,7 @@ const AuroraHero = () => {
     return (
       <motion.span
         key={text}
-        className={`inline-block ${gradient ? "obs-grad-text" : ""}`}
+        className={`mr-[0.22em] inline-block last:mr-0 ${gradient ? "obs-grad-text" : ""}`}
         {...enter(delay)}
       >
         {text}
@@ -56,10 +56,10 @@ const AuroraHero = () => {
           </motion.p>
 
           <h1 className="font-clash text-[clamp(2.4rem,5.5vw,4.6rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-[#E8E4D9]">
-            <span className="block space-x-[0.22em]">
+            <span className="block">
               {line1.map((t) => word(t))}
             </span>
-            <span className="block space-x-[0.22em]">
+            <span className="block">
               {line2.map((t) => word(t, true))}
             </span>
           </h1>

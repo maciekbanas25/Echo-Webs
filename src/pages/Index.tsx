@@ -6,12 +6,13 @@ import AuroraWork from "@/components/aurora/AuroraWork";
 import AuroraProcess from "@/components/aurora/AuroraProcess";
 import AuroraStats from "@/components/aurora/AuroraStats";
 import AuroraCloser from "@/components/aurora/AuroraCloser";
+import Testimonials from "@/components/Testimonials";
 import AuroraFooter from "@/components/aurora/AuroraFooter";
 
 /**
  * Aurora homepage — deliberately minimal. One living shader hero, one
  * scroll-driven work reel, one services index, one line of proof, one
- * invitation. The quote builder lives on /services and reviews on /about.
+ * block of client reviews, one invitation. The quote builder lives on /services.
  */
 const Index = () => (
   <div className="relative isolate min-h-screen bg-[#080A0F] font-satoshi text-[#E8E4D9]">
@@ -23,6 +24,7 @@ const Index = () => (
       <AuroraWork />
       <AuroraProcess />
       <AuroraStats />
+      <Testimonials />
       <AuroraCloser />
     </main>
     <AuroraFooter />
